@@ -1,0 +1,39 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Datasets (PlantVillage images, etc.)
+data/
+
+# Model checkpoints and large weight files (avoid GitHub size limit)
+artifacts/*.h5
+artifacts/*.keras
+artifacts/*.tflite
+artifacts/*.pkl
+
+# Grad-CAM visualization outputs
+gradcam_results/*
+!gradcam_results/.gitkeep
+
+# IDE / Editor configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# OS-specific
+Thumbs.db
+db.properties
+.DS_Store

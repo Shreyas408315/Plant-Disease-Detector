@@ -1,0 +1,11 @@
+{
+  "data_dir": "data\\plant_village",
+  "image_size": [
+    224,
+    224
+  ],
+  "batch_size": 32,
+  "validation_split": 0.2,
+  "seed": 42,
+  "color_mode": "rgb"
+}

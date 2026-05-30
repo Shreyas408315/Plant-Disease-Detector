@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Disease Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-area p {
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .upload-area small {
+            color: #999;
+            display: block;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .preview-section {
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .preview-section.show {
+            display: block;
+        }
+
+        .preview-container {
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .preview-image {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .results-section {
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .result-card h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .confidence {
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .confidence-bar {
+            background: rgba(255, 255, 255, 0.2);
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            background: #4ade80;
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .confidence-fill.high {
+            background: #4ade80;
+        }
+
+        .confidence-fill.medium {
+            background: #facc15;
+        }
+
+        .confidence-fill.low {
+            background: #ef4444;
+        }
+
+        .probabilities {
+            background: white;
+            color: #333;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .probabilities h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .probability-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .probability-item:last-child {
+            border-bottom: none;
+        }
+
+        .prob-label {
+            flex: 1;
+        }
+
+        .prob-bar-container {
+            flex: 2;
+            margin: 0 15px;
+        }
+
+        .prob-bar {
+            background: #e0e0e0;
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .prob-bar-fill {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .prob-value {
+            min-width: 60px;
+            text-align: right;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .gradcam-section {
+            background: white;
+            color: #333;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .gradcam-section h3 {
+            margin-bottom: 15px;
+        }
+
+        .gradcam-image {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #c33;
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .camera-button {
+            background: #667eea;
+            color: white;
+        }
+
+        .camera-button:hover {
+            background: #764ba2;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab {
+            padding: 10px 15px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #999;
+            font-weight: bold;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            margin-bottom: -2px;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                min-width: unset;
+            }
+
+            .result-card {
+                padding: 20px;
+            }
+
+            .result-card h2 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌿 Plant Disease Detector</h1>
+            <p>Identify plant diseases with AI</p>
+        </div>
+
+        <div class="error" id="errorMessage"></div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📷</div>
+                <p>Click or drag an image here</p>
+                <small>or use the buttons below</small>
+            </div>
+            <input type="file" id="imageInput" accept="image/*">
+
+            <div class="button-group">
+                <button class="btn-primary camera-button" id="cameraBtn">📱 Use Camera</button>
+                <button class="btn-secondary" id="uploadBtn">📁 Upload File</button>
+                <button class="btn-secondary" id="clearBtn" style="display: none;">🗑️ Clear</button>
+            </div>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <div class="preview-container">
+                <img id="previewImage" class="preview-image" alt="Preview">
+            </div>
+            <button class="btn-primary" id="predictBtn">🔍 Predict Disease</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing image...</div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="result-card">
+                <h2 id="diseaseName"></h2>
+                <div class="confidence">
+                    <span>Confidence: <span id="confidenceValue"></span></span>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill"></div>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(event, 'probabilities')">📊 Probabilities</button>
+                <button class="tab" onclick="switchTab(event, 'gradcam')">🔥 Grad-CAM</button>
+            </div>
+
+            <div id="probabilities" class="tab-content active">
+                <div class="probabilities">
+                    <h3>Disease Probabilities</h3>
+                    <div id="probabilitiesList"></div>
+                </div>
+            </div>
+
+            <div id="gradcam" class="tab-content">
+                <div class="gradcam-section">
+                    <h3>🔥 Grad-CAM Heatmap</h3>
+                    <p style="font-size: 0.9em; color: #999; margin-bottom: 10px;">
+                        Shows which parts of the image the model focused on
+                    </p>
+                    <img id="gradcamImage" class="gradcam-image" alt="Grad-CAM">
+                </div>
+            </div>
+
+            <button class="btn-secondary" id="analyzeAnotherBtn" style="width: 100%;">🔄 Analyze Another Image</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+        let selectedImage = null;
+
+        // ============ DOM Elements ============
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const predictBtn = document.getElementById('predictBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const errorMessage = document.getElementById('errorMessage');
+        const analyzeAnotherBtn = document.getElementById('analyzeAnotherBtn');
+
+        // ============ Event Listeners ============
+        uploadArea.addEventListener('click', () => imageInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && isValidImage(files[0])) {
+                handleImageSelection(files[0]);
+            } else {
+                showError('Please drop a valid image file');
+            }
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleImageSelection(e.target.files[0]);
+            }
+        });
+
+        uploadBtn.addEventListener('click', () => imageInput.click());
+
+        cameraBtn.addEventListener('click', () => {
+            imageInput.setAttribute('capture', 'environment');
+            imageInput.click();
+        });
+
+        clearBtn.addEventListener('click', clearSelection);
+        predictBtn.addEventListener('click', predictDisease);
+        analyzeAnotherBtn.addEventListener('click', clearSelection);
+
+        // ============ Functions ============
+        function isValidImage(file) {
+            return file.type.startsWith('image/');
+        }
+
+        function handleImageSelection(file) {
+            if (!isValidImage(file)) {
+                showError('Please select a valid image file');
+                return;
+            }
+
+            selectedImage = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewSection.classList.add('show');
+                clearBtn.style.display = 'inline-block';
+                uploadArea.style.opacity = '0.5';
+                clearError();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearSelection() {
+            selectedImage = null;
+            imageInput.value = '';
+            previewSection.classList.remove('show');
+            resultsSection.classList.remove('show');
+            clearBtn.style.display = 'none';
+            uploadArea.style.opacity = '1';
+            previewImage.src = '';
+            clearError();
+        }
+
+        async function predictDisease() {
+            if (!selectedImage) {
+                showError('Please select an image first');
+                return;
+            }
+
+            loading.classList.add('show');
+            clearError();
+
+            try {
+                const formData = new FormData();
+                formData.append('image', selectedImage);
+
+                // Get prediction
+                const predictionResponse = await fetch(`${API_BASE_URL}/predict`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!predictionResponse.ok) {
+                    throw new Error(`Server error: ${predictionResponse.status}`);
+                }
+
+                const predictionData = await predictionResponse.json();
+
+                // Get Grad-CAM
+                let gradcamData = null;
+                try {
+                    const gradcamResponse = await fetch(`${API_BASE_URL}/gradcam`, {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    if (gradcamResponse.ok) {
+                        gradcamData = await gradcamResponse.json();
+                    }
+                } catch (err) {
+                    console.warn('Grad-CAM request failed:', err);
+                }
+
+                displayResults(predictionData, gradcamData);
+                resultsSection.classList.add('show');
+            } catch (error) {
+                console.error('Prediction error:', error);
+                showError(`Error: ${error.message}. Make sure the Flask server is running.`);
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        function displayResults(data, gradcamData) {
+            // Disease name and confidence
+            const diseaseName = document.getElementById('diseaseName');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const confidenceFill = document.getElementById('confidenceFill');
+
+            diseaseName.textContent = data.predicted_class.replace(/_/g, ' ');
+            const confidence = (data.confidence * 100).toFixed(1);
+            confidenceValue.textContent = `${confidence}%`;
+            confidenceFill.style.width = `${confidence}%`;
+
+            // Set confidence color
+            confidenceFill.className = 'confidence-fill';
+            if (confidence >= 80) {
+                confidenceFill.classList.add('high');
+            } else if (confidence >= 60) {
+                confidenceFill.classList.add('medium');
+            } else {
+                confidenceFill.classList.add('low');
+            }
+
+            // Probabilities list
+            const probabilitiesList = document.getElementById('probabilitiesList');
+            probabilitiesList.innerHTML = '';
+
+            const sortedProbs = Object.entries(data.all_probabilities)
+                .sort((a, b) => b[1] - a[1]);
+
+            sortedProbs.forEach(([className, prob]) => {
+                const item = document.createElement('div');
+                item.className = 'probability-item';
+
+                const label = document.createElement('div');
+                label.className = 'prob-label';
+                label.textContent = className.replace(/_/g, ' ');
+
+                const barContainer = document.createElement('div');
+                barContainer.className = 'prob-bar-container';
+
+                const bar = document.createElement('div');
+                bar.className = 'prob-bar';
+
+                const barFill = document.createElement('div');
+                barFill.className = 'prob-bar-fill';
+                barFill.style.width = `${prob * 100}%`;
+
+                bar.appendChild(barFill);
+                barContainer.appendChild(bar);
+
+                const value = document.createElement('div');
+                value.className = 'prob-value';
+                value.textContent = `${(prob * 100).toFixed(1)}%`;
+
+                item.appendChild(label);
+                item.appendChild(barContainer);
+                item.appendChild(value);
+                probabilitiesList.appendChild(item);
+            });
+
+            // Grad-CAM
+            if (gradcamData && gradcamData.heatmap_base64) {
+                const gradcamImage = document.getElementById('gradcamImage');
+                gradcamImage.src = `data:image/png;base64,${gradcamData.heatmap_base64}`;
+            }
+        }
+
+        function switchTab(event, tabName) {
+            // Remove active from all tabs and contents
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            // Add active to clicked tab and corresponding content
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        function clearError() {
+            errorMessage.classList.remove('show');
+            errorMessage.textContent = '';
+        }
+
+        // Check if server is running
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (!response.ok) {
+                    showError('⚠️ Cannot connect to server. Start Flask with: python app.py');
+                }
+            } catch (error) {
+                showError('⚠️ Cannot connect to server. Start Flask with: python app.py');
+            }
+        });
+    </script>
+</body>
+</html>

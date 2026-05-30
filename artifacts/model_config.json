@@ -1,0 +1,8 @@
+{
+  "img_size": 224,
+  "num_classes": 1,
+  "class_names": [
+    "PlantVillage"
+  ],
+  "architecture": "EfficientNetB0"
+}
